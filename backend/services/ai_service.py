@@ -1,96 +1,146 @@
-# ==========================================================
+# ============================================================
 # ai_service.py
 #
 # Purpose:
-# This file is responsible for communicating with the Groq AI API.
-# It sends the prompt to the LLM and returns the generated response.
-# ==========================================================
+# ------------------------------------------------------------
+# Central AI service for the DSA Coach application.
+#
+# Responsibilities:
+#   1. Connect to Groq
+#   2. Send prompts to the LLM
+#   3. Return generated text
+#
+# Used by:
+#   - Feedback generation
+#   - AI DSA hints
+#
+# Architecture:
+#
+# FastAPI
+#    |
+#    v
+# Service Layer
+#    |
+#    v
+# ai_service.py
+#    |
+#    v
+# Groq API
+#    |
+#    v
+# LLM
+# ============================================================
 
 
-# Import the OpenAI class.
-# Groq provides an OpenAI-compatible API,
-# so we use the same Python SDK.
 from openai import OpenAI
 
-
-# Import the API key and model name from settings.py.
-# Never hardcode secrets inside your code.
 from config.settings import GROQ_API_KEY, MODEL
 
 
-# ----------------------------------------------------------
-# Create a Groq client.
-#
-# api_key  -> Your secret API key from the .env file.
-# base_url -> Groq's OpenAI-compatible endpoint.
-# ----------------------------------------------------------
+# ============================================================
+# GROQ CLIENT
+# ============================================================
+
 client = OpenAI(
-
     api_key=GROQ_API_KEY,
-
-    base_url="https://api.groq.com/openai/v1"
-
+    base_url="https://api.groq.com/openai/v1",
 )
 
 
-# ----------------------------------------------------------
-# Function Name:
-# get_ai_feedback()
+# ============================================================
+# GENERIC AI GENERATION FUNCTION
+# ============================================================
 #
-# Purpose:
-# Accepts a prompt from the service layer,
-# sends it to Groq,
-# and returns the AI-generated response.
-# ----------------------------------------------------------
-def get_ai_feedback(prompt: str):
+# This is the main function used by the Hint API.
+#
+# Input:
+#   prompt -> complete prompt for the LLM
+#
+# Output:
+#   generated text
+#
+# ============================================================
 
-    # ----------------------------------------------
-    # Send the prompt to the AI model.
-    # ----------------------------------------------
+def generate(prompt: str) -> str:
+
+    if not prompt or not prompt.strip():
+        raise ValueError("AI prompt cannot be empty.")
+
     response = client.chat.completions.create(
 
-        # AI model to use.
         model=MODEL,
 
-        # Conversation messages.
-        # Since this is a single request,
-        # we only send one user message.
         messages=[
-
             {
-
-                # User message.
+                "role": "system",
+                "content": (
+                    "You are an expert DSA interview coach. "
+                    "Give accurate, concise and educational "
+                    "answers. Never reveal a complete solution "
+                    "when the user asks for a hint."
+                ),
+            },
+            {
                 "role": "user",
-
-                # Prompt generated in prompt_service.py
-                "content": prompt
-
-            }
-
+                "content": prompt,
+            },
         ],
 
-        # Temperature controls creativity.
-        #
-        # 0.0 -> Very deterministic
-        # 1.0 -> Very creative
-        #
-        # We use 0.3 because DSA evaluation
-        # should be consistent.
-        temperature=0.3
+        temperature=0.3,
 
     )
 
+    # --------------------------------------------------------
+    # Safely extract generated text
+    # --------------------------------------------------------
 
-    # ----------------------------------------------
-    # The API returns lots of information.
-    #
-    # We only need the generated text.
-    #
-    # response
-    #   └── choices
-    #         └── message
-    #               └── content
-    #
-    # Return only the content.
-    # ----------------------------------------------
-    return response.choices[0].message.content
+    if not response.choices:
+
+        raise RuntimeError(
+            "The AI model returned no choices."
+        )
+
+    content = response.choices[0].message.content
+
+    if not content:
+
+        raise RuntimeError(
+            "The AI model returned an empty response."
+        )
+
+    return content.strip()
+
+
+# ============================================================
+# GET AI FEEDBACK
+# ============================================================
+#
+# Kept for compatibility with your existing project.
+#
+# Existing code may call:
+#
+#     get_ai_feedback(prompt)
+#
+# ============================================================
+
+def get_ai_feedback(prompt: str) -> str:
+
+    return generate(prompt)
+
+
+# ============================================================
+# GET AI HINT
+# ============================================================
+#
+# Dedicated function for progressive DSA hints.
+#
+# ============================================================
+
+def get_ai_hint(prompt: str) -> str:
+
+    return generate(prompt)
+
+
+# ============================================================
+# END OF ai_service.py
+# ============================================================

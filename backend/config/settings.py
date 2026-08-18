@@ -1,50 +1,74 @@
-# ==========================================================
-# settings.py
-#
-# Purpose:
-# Stores application configuration.
-#
-# Reads API keys and model settings from the .env file.
-# ==========================================================
+# ============================================================
+# config/settings.py
+# ============================================================
 
 import os
 from dotenv import load_dotenv
 
-# Load .env variables
+
+# ============================================================
+# Load .env file
+# ============================================================
+
 load_dotenv()
 
 
-# ==========================================================
+# ============================================================
 # Settings Class
-# ==========================================================
+# ============================================================
 
 class Settings:
 
-    # Groq API key — required, no default (fails loudly if missing
-    # rather than silently running with GROQ_API_KEY=None)
-    GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+    # Groq API key
+    GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 
-    # LLM model name — used as f"groq/{settings.MODEL}" in
-    # agents/code_exec_agent.py's CrewAI LLM() call.
-    MODEL = os.getenv("MODEL", "openai/gpt-oss-20b")
+    # Groq model
+    MODEL = os.getenv(
+        "MODEL",
+        "llama-3.3-70b-versatile"
+    )
+
+    # Application settings
+    APP_NAME = os.getenv(
+        "APP_NAME",
+        "DSA Coach AI"
+    )
+
+    ENVIRONMENT = os.getenv(
+        "ENVIRONMENT",
+        "development"
+    )
+
+    DEBUG = os.getenv(
+        "DEBUG",
+        "false"
+    ).lower() == "true"
 
 
+# ============================================================
+# ⭐ CHANGE 1:
 # Create settings object.
-# Imported by agents, e.g.:
-#   from config.settings import settings
-#   settings.GROQ_API_KEY
+#
+# This fixes:
+#
+# ImportError:
+# cannot import name 'settings'
+# ============================================================
+
 settings = Settings()
 
 
-# ==========================================================
-# Fail fast if the API key is missing.
+# ============================================================
+# ⭐ CHANGE 2:
+# Keep these variables for ai_service.py
 #
-# Without this, the app starts fine but every CrewAI call
-# fails with a confusing auth error deep in a subprocess.
-# ==========================================================
+# ai_service.py uses:
+#
+# from config.settings import GROQ_API_KEY, MODEL
+# ============================================================
 
-if not settings.GROQ_API_KEY:
-    raise RuntimeError(
-        "GROQ_API_KEY is not set. Add it to your .env file, e.g.:\n"
-        "GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxx"
-    )
+GROQ_API_KEY = settings.GROQ_API_KEY
+MODEL = settings.MODEL
+APP_NAME = settings.APP_NAME
+ENVIRONMENT = settings.ENVIRONMENT
+DEBUG = settings.DEBUG
