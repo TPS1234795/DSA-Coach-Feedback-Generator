@@ -1,46 +1,3 @@
-// ============================================================
-// File Name:
-// Feedback.jsx
-//
-// Purpose:
-// ------------------------------------------------------------
-// Displays AI-generated DSA feedback.
-//
-// Existing features:
-//   - Overall score
-//   - Correctness
-//   - Time complexity
-//   - Space complexity
-//   - Strengths
-//   - Weaknesses
-//   - Suggestions
-//   - Interview result
-//   - Learning plan
-//
-// NEW FEATURE:
-//   - Progressive AI DSA Coach Hints
-//
-// Hint flow:
-//
-//   Feedback Page
-//        |
-//        v
-//   Get Hint - Level 1
-//        |
-//        v
-//   Stronger Hint - Level 2
-//        |
-//        v
-//   Final Hint - Level 3
-//
-// The hint feature uses the original:
-//   - Problem
-//   - Language
-//   - Code
-//   - Approach
-//
-// ============================================================
-
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -54,72 +11,149 @@ import {
 
 
 // ============================================================
-// Feedback Component
+// FEEDBACK PAGE
 // ============================================================
 
 export default function Feedback() {
 
-  // ==========================================================
-  // Router State
-  // ==========================================================
+  const location = useLocation()
 
-  const { state } = useLocation()
-
-  const feedback = state?.feedback
-
-  const problem = state?.problem || ''
-
-  const language = state?.language || 'Python'
-
-  const code = state?.code || ''
-
-  const approach = state?.approach || ''
+  const routerState = location.state
 
 
   // ==========================================================
-  // AI Hint State
+  // LOAD SAVED FEEDBACK
   // ==========================================================
 
-  // Current hint text
+  const [savedData, setSavedData] = useState(() => {
+
+    try {
+
+      const saved =
+        localStorage.getItem('dsa_feedback')
+
+      if (!saved) {
+        return null
+      }
+
+      return JSON.parse(saved)
+
+    } catch (error) {
+
+      console.error(
+        'Could not load saved feedback:',
+        error
+      )
+
+      return null
+
+    }
+
+  })
+
+
+  // ==========================================================
+  // USE ROUTER STATE FIRST
+  // THEN LOCAL STORAGE
+  // ==========================================================
+
+  const feedback =
+    routerState?.feedback ||
+    savedData?.feedback ||
+    null
+
+  const problem =
+    routerState?.problem ||
+    savedData?.problem ||
+    ''
+
+  const language =
+    routerState?.language ||
+    savedData?.language ||
+    'Python'
+
+  const code =
+    routerState?.code ||
+    savedData?.code ||
+    ''
+
+  const approach =
+    routerState?.approach ||
+    savedData?.approach ||
+    ''
+
+
+  // ==========================================================
+  // HINT STATE
+  // ==========================================================
+
   const [hint, setHint] = useState('')
 
-  // Current hint level
-  // 1 -> Basic
-  // 2 -> Stronger
-  // 3 -> Final
   const [hintLevel, setHintLevel] = useState(1)
 
-  // Loading state
   const [hintLoading, setHintLoading] = useState(false)
 
-  // Error state
   const [hintError, setHintError] = useState('')
 
 
   // ==========================================================
-  // Reset Hint When Feedback Changes
+  // UPDATE LOCAL STORAGE IF ROUTER STATE EXISTS
+  // ==========================================================
+
+  useEffect(() => {
+
+    if (routerState?.feedback) {
+
+      const newData = {
+
+        feedback: routerState.feedback,
+
+        problem:
+          routerState.problem || '',
+
+        language:
+          routerState.language || 'Python',
+
+        code:
+          routerState.code || '',
+
+        approach:
+          routerState.approach || '',
+
+      }
+
+      localStorage.setItem(
+        'dsa_feedback',
+        JSON.stringify(newData)
+      )
+
+      setSavedData(newData)
+
+    }
+
+  }, [routerState])
+
+
+  // ==========================================================
+  // RESET HINT
   // ==========================================================
 
   useEffect(() => {
 
     setHint('')
-
     setHintLevel(1)
-
     setHintError('')
-
     setHintLoading(false)
 
   }, [problem, code])
 
 
   // ==========================================================
-  // Get AI Hint
+  // GET HINT
   // ==========================================================
 
   async function handleGetHint() {
 
-    // Prevent request if required data is missing
     if (!problem || !code) {
 
       setHintError(
@@ -130,25 +164,20 @@ export default function Feedback() {
 
     }
 
-
-    // Prevent more than 3 hints
     if (hintLevel > 3) {
-
       return
-
     }
 
-
     setHintLoading(true)
-
     setHintError('')
-
 
     try {
 
-      // ------------------------------------------------------
-      // Call backend
-      // ------------------------------------------------------
+      // ======================================================
+      // IMPORTANT:
+      // api.js expects "hintLevel"
+      // NOT "hint_level"
+      // ======================================================
 
       const result = await getHint({
 
@@ -160,27 +189,10 @@ export default function Feedback() {
 
         approach,
 
-        hint_level: hintLevel,
+        hintLevel,
 
       })
 
-
-      // ------------------------------------------------------
-      // Handle backend response
-      //
-      // Supports:
-      // {
-      //   hint: "..."
-      // }
-      //
-      // or:
-      //
-      // {
-      //   feedback: {
-      //      hint: "..."
-      //   }
-      // }
-      // ------------------------------------------------------
 
       const generatedHint =
         result?.hint ||
@@ -200,7 +212,6 @@ export default function Feedback() {
 
       setHint(generatedHint)
 
-
     } catch (error) {
 
       console.error(
@@ -212,7 +223,6 @@ export default function Feedback() {
         getErrorMessage(error)
       )
 
-
     } finally {
 
       setHintLoading(false)
@@ -223,7 +233,7 @@ export default function Feedback() {
 
 
   // ==========================================================
-  // No Feedback
+  // NO FEEDBACK
   // ==========================================================
 
   if (!feedback) {
@@ -236,11 +246,9 @@ export default function Feedback() {
           nothing on the board yet
         </p>
 
-
         <h1 className="font-display text-2xl font-bold">
           No feedback to show
         </h1>
-
 
         <p className="text-board-faint text-sm mt-2">
 
@@ -248,7 +256,6 @@ export default function Feedback() {
           will appear here.
 
         </p>
-
 
         <Link
           to="/submit"
@@ -265,7 +272,7 @@ export default function Feedback() {
 
 
   // ==========================================================
-  // Feedback Parsing Error
+  // BACKEND FEEDBACK ERROR
   // ==========================================================
 
   if (feedback.error) {
@@ -275,18 +282,12 @@ export default function Feedback() {
       <div className="max-w-2xl mx-auto px-6 py-24 text-center">
 
         <h1 className="font-display text-2xl font-bold text-marker-red">
-
           Couldn't read the feedback
-
         </h1>
 
-
         <p className="text-board-faint text-sm mt-2">
-
           {feedback.error}
-
         </p>
-
 
         <Link
           to="/submit"
@@ -303,16 +304,15 @@ export default function Feedback() {
 
 
   // ==========================================================
-  // Main Feedback Page
+  // MAIN FEEDBACK PAGE
   // ==========================================================
 
   return (
 
     <div className="max-w-4xl mx-auto px-6 py-12">
 
-
       {/* =====================================================
-          GRADED HEADER
+          HEADER
           ===================================================== */}
 
       <div className="whiteboard border border-board-grid rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row gap-6 sm:items-center">
@@ -320,7 +320,6 @@ export default function Feedback() {
         <ScoreDial
           score={feedback.overall_score}
         />
-
 
         <div className="flex-1 min-w-0">
 
@@ -334,16 +333,14 @@ export default function Feedback() {
 
           )}
 
-
           <p className="text-sm leading-relaxed text-board-ink/90">
 
             {feedback.correctness}
 
           </p>
 
-
           {/* =================================================
-              Complexity
+              COMPLEXITY
               ================================================= */}
 
           <div className="flex flex-wrap gap-2 mt-4">
@@ -357,7 +354,6 @@ export default function Feedback() {
               </span>
 
             )}
-
 
             {feedback.space_complexity && (
 
@@ -404,7 +400,6 @@ export default function Feedback() {
           emptyText="No specific strengths called out."
         />
 
-
         <FeedbackCard
           title="Weaknesses"
           items={feedback.weaknesses}
@@ -412,14 +407,12 @@ export default function Feedback() {
           emptyText="No weaknesses called out."
         />
 
-
         <FeedbackCard
           title="Suggestions"
           items={feedback.suggestions}
           tone="amber"
           emptyText="No suggestions given."
         />
-
 
         <FeedbackCard
           title="Learning plan"
@@ -432,25 +425,16 @@ export default function Feedback() {
 
 
       {/* =====================================================
-          NEW FEATURE
           AI DSA COACH HINT
           ===================================================== */}
 
       <div className="mt-10 rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
 
-
-        {/* ===================================================
-            Hint Header
-            =================================================== */}
-
         <div className="mb-5">
 
           <h2 className="text-xl font-bold text-gray-900">
-
             💡 AI DSA Coach Hint
-
           </h2>
-
 
           <p className="mt-1 text-sm text-gray-600">
 
@@ -463,7 +447,7 @@ export default function Feedback() {
 
 
         {/* ===================================================
-            Hint Level
+            HINT LEVEL
             =================================================== */}
 
         <div className="mb-4 flex items-center gap-3">
@@ -473,7 +457,6 @@ export default function Feedback() {
             Hint Level {hintLevel} / 3
 
           </span>
-
 
           <span className="text-xs text-gray-500">
 
@@ -490,7 +473,7 @@ export default function Feedback() {
 
 
         {/* ===================================================
-            Hint Button
+            HINT BUTTON
             =================================================== */}
 
         <button
@@ -528,7 +511,7 @@ export default function Feedback() {
 
 
         {/* ===================================================
-            Error
+            ERROR
             =================================================== */}
 
         {hintError && (
@@ -543,20 +526,18 @@ export default function Feedback() {
 
 
         {/* ===================================================
-            Hint Output
+            HINT OUTPUT
             =================================================== */}
 
         {hint && (
 
           <div className="mt-5 rounded-xl border border-indigo-200 bg-white p-5">
 
-
             <div className="mb-2 font-semibold text-indigo-700">
 
               💡 Hint {hintLevel}
 
             </div>
-
 
             <p className="leading-7 text-gray-700 whitespace-pre-line">
 
@@ -566,7 +547,7 @@ export default function Feedback() {
 
 
             {/* ===============================================
-                Stronger Hint Button
+                STRONGER HINT
                 =============================================== */}
 
             {hintLevel < 3 && (
@@ -595,7 +576,7 @@ export default function Feedback() {
 
 
             {/* ===============================================
-                Final Hint Completed
+                FINAL HINT
                 =============================================== */}
 
             {hintLevel === 3 && (
@@ -617,7 +598,7 @@ export default function Feedback() {
 
 
       {/* =====================================================
-          SUBMIT ANOTHER SOLUTION
+          SUBMIT ANOTHER
           ===================================================== */}
 
       <div className="mt-10 flex justify-center">

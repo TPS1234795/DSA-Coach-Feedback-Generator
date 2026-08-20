@@ -1,43 +1,3 @@
-// ============================================================
-// File Name:
-// SubmitSolution.jsx
-//
-// Purpose:
-// ------------------------------------------------------------
-// Allows the candidate to:
-//
-// 1. Enter the DSA problem
-// 2. Select programming language
-// 3. Explain their approach
-// 4. Write/paste their code
-// 5. Submit the solution for AI feedback
-//
-// After submission:
-//
-// SubmitSolution
-//       |
-//       v
-// POST /feedback/analyze
-//       |
-//       v
-// AI Feedback
-//       |
-//       v
-// Feedback.jsx
-//
-// The following data is passed to Feedback.jsx:
-//
-// - feedback
-// - problem
-// - language
-// - code
-// - approach
-//
-// This allows the Feedback page to provide
-// progressive AI DSA hints without changing
-// the existing UI.
-// ============================================================
-
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -48,11 +8,6 @@ import {
   getErrorMessage,
 } from '../services/api.js'
 
-
-// ============================================================
-// Loading Messages
-// ============================================================
-
 const LOADING_STEPS = [
   'Reviewing your code…',
   'Checking complexity…',
@@ -61,44 +16,29 @@ const LOADING_STEPS = [
   'Building your study plan…',
 ]
 
-
-// ============================================================
-// SubmitSolution Component
-// ============================================================
-
 export default function SubmitSolution() {
 
   const navigate = useNavigate()
 
-
   // ==========================================================
-  // Form State
+  // FORM STATE
   // ==========================================================
 
   const [problem, setProblem] = useState('')
-
   const [language, setLanguage] = useState('Python')
-
   const [code, setCode] = useState('')
-
   const [approach, setApproach] = useState('')
 
-
   // ==========================================================
-  // Request State
+  // REQUEST STATE
   // ==========================================================
-
-  // idle | loading | error
 
   const [status, setStatus] = useState('idle')
-
   const [error, setError] = useState('')
-
   const [stepIndex, setStepIndex] = useState(0)
 
-
   // ==========================================================
-  // Form Validation
+  // VALIDATION
   // ==========================================================
 
   const isValid =
@@ -106,60 +46,67 @@ export default function SubmitSolution() {
     code.trim() &&
     approach.trim()
 
-
   // ==========================================================
-  // Submit Handler
+  // SUBMIT
   // ==========================================================
 
   async function handleSubmit(e) {
 
     e.preventDefault()
 
-
-    // --------------------------------------------------------
-    // Prevent duplicate submission
-    // --------------------------------------------------------
-
     if (!isValid || status === 'loading') {
       return
     }
 
-
-    // --------------------------------------------------------
-    // Start loading
-    // --------------------------------------------------------
-
     setStatus('loading')
-
     setError('')
-
     setStepIndex(0)
-
-
-    // --------------------------------------------------------
-    // Loading message ticker
-    // --------------------------------------------------------
 
     const ticker = setInterval(() => {
 
-      setStepIndex(
-        (i) =>
-          Math.min(
-            i + 1,
-            LOADING_STEPS.length - 1
-          )
+      setStepIndex((i) =>
+        Math.min(
+          i + 1,
+          LOADING_STEPS.length - 1
+        )
       )
 
     }, 2200)
 
-
-    // ========================================================
-    // Call Backend
-    // ========================================================
-
     try {
 
+      // ======================================================
+      // CALL BACKEND
+      // ======================================================
+
       const feedback = await analyzeSolution({
+
+        problem,
+        language,
+        code,
+        approach,
+
+      })
+
+      clearInterval(ticker)
+
+      // ======================================================
+      // SAVE FEEDBACK
+      // ======================================================
+      //
+      // This is the important fix.
+      //
+      // Feedback will remain available even after:
+      //
+      // - refresh
+      // - direct /feedback navigation
+      // - router state disappearing
+      //
+      // ======================================================
+
+      const feedbackData = {
+
+        feedback,
 
         problem,
 
@@ -169,62 +116,31 @@ export default function SubmitSolution() {
 
         approach,
 
-      })
+      }
 
-
-      // ------------------------------------------------------
-      // Stop loading ticker
-      // ------------------------------------------------------
-
-      clearInterval(ticker)
-
+      localStorage.setItem(
+        'dsa_feedback',
+        JSON.stringify(feedbackData)
+      )
 
       // ======================================================
-      // Navigate to Feedback Page
-      //
-      // IMPORTANT:
-      //
-      // We now pass ALL submitted information.
-      //
-      // This is required by the new AI Hint feature.
+      // NAVIGATE TO FEEDBACK
       // ======================================================
 
       navigate('/feedback', {
 
-        state: {
-
-          // Existing feedback
-          feedback,
-
-          // Original problem
-          problem,
-
-          // Programming language
-          language,
-
-          // Candidate's code
-          code,
-
-          // Candidate's approach
-          approach,
-
-        },
+        state: feedbackData,
 
       })
 
-
     } catch (err) {
-
-      // ------------------------------------------------------
-      // Stop ticker if backend fails
-      // ------------------------------------------------------
 
       clearInterval(ticker)
 
-
-      // ------------------------------------------------------
-      // Show error
-      // ------------------------------------------------------
+      console.error(
+        'Feedback generation failed:',
+        err
+      )
 
       setStatus('error')
 
@@ -236,7 +152,6 @@ export default function SubmitSolution() {
 
   }
 
-
   // ==========================================================
   // UI
   // ==========================================================
@@ -245,20 +160,17 @@ export default function SubmitSolution() {
 
     <div className="max-w-5xl mx-auto px-6 py-12">
 
-
       {/* =====================================================
-          PAGE HEADER
+          HEADER
           ===================================================== */}
 
       <p className="font-hand text-xl text-marker-blue -rotate-1">
         Step up to the board
       </p>
 
-
       <h1 className="font-display text-3xl font-bold tracking-tight mt-1">
         Submit a solution
       </h1>
-
 
       <p className="text-board-faint text-sm mt-2 max-w-xl">
 
@@ -268,9 +180,8 @@ export default function SubmitSolution() {
 
       </p>
 
-
       {/* =====================================================
-          SUBMISSION FORM
+          FORM
           ===================================================== */}
 
       <form
@@ -278,16 +189,14 @@ export default function SubmitSolution() {
         className="mt-8 grid lg:grid-cols-5 gap-8"
       >
 
-
         {/* ===================================================
-            LEFT SIDE
+            LEFT
             =================================================== */}
 
         <div className="lg:col-span-2 space-y-5">
 
-
           {/* =================================================
-              Problem
+              PROBLEM
               ================================================= */}
 
           <div>
@@ -298,7 +207,6 @@ export default function SubmitSolution() {
             >
               Problem
             </label>
-
 
             <input
               id="problem"
@@ -314,9 +222,8 @@ export default function SubmitSolution() {
 
           </div>
 
-
           {/* =================================================
-              Approach
+              APPROACH
               ================================================= */}
 
           <div>
@@ -327,7 +234,6 @@ export default function SubmitSolution() {
             >
               Your approach
             </label>
-
 
             <textarea
               id="approach"
@@ -345,16 +251,14 @@ export default function SubmitSolution() {
 
         </div>
 
-
         {/* ===================================================
-            RIGHT SIDE
+            RIGHT
             =================================================== */}
 
         <div className="lg:col-span-3 space-y-5">
 
-
           {/* =================================================
-              Code Editor
+              CODE
               ================================================= */}
 
           <div>
@@ -362,7 +266,6 @@ export default function SubmitSolution() {
             <span className="block text-xs font-semibold uppercase tracking-wide text-board-faint mb-1.5">
               Your code
             </span>
-
 
             <CodeEditor
               code={code}
@@ -373,9 +276,8 @@ export default function SubmitSolution() {
 
           </div>
 
-
           {/* =================================================
-              Error Message
+              ERROR
               ================================================= */}
 
           {status === 'error' && (
@@ -388,9 +290,8 @@ export default function SubmitSolution() {
 
           )}
 
-
           {/* =================================================
-              Submit Button
+              BUTTON
               ================================================= */}
 
           <div className="flex items-center gap-4">
@@ -411,10 +312,9 @@ export default function SubmitSolution() {
 
             </button>
 
-
-            {/* ===============================================
-                Loading Status
-                =============================================== */}
+            {/* =================================================
+                LOADING
+                ================================================= */}
 
             {status === 'loading' && (
 
