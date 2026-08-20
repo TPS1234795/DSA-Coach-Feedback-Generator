@@ -1,37 +1,22 @@
 # ============================================================
 # main.py
+# DSA Coach AI - FastAPI Backend
 # ============================================================
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-
-# ============================================================
-# Import API routers
-# ============================================================
-
 from api.feedback import router as feedback_router
 
-# ============================================================
-# ⭐ CHANGE:
-# Import the hint router
-# ============================================================
-
-from api.hint import router as hint_router
-
 
 # ============================================================
-# Create FastAPI application
+# CREATE APP
 # ============================================================
 
 app = FastAPI(
-
     title="DSA Coach AI",
-
     description="AI-powered DSA Interview Coach",
-
     version="1.0.0"
-
 )
 
 
@@ -40,23 +25,23 @@ app = FastAPI(
 # ============================================================
 
 app.add_middleware(
-
     CORSMiddleware,
 
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
 
     allow_credentials=True,
 
     allow_methods=["*"],
 
     allow_headers=["*"],
-
 )
 
 
 # ============================================================
-# ⭐ EXISTING:
-# Feedback API
+# REGISTER FEEDBACK ROUTER
 # ============================================================
 
 app.include_router(
@@ -65,34 +50,43 @@ app.include_router(
 
 
 # ============================================================
-# ⭐ CHANGE:
-# Register Hint API
-#
-# Without this line:
-#
-# POST /hint
-#
-# will return:
-#
-# 404 Not Found
+# ROOT
 # ============================================================
 
-app.include_router(
-    hint_router
-)
+@app.get("/")
+async def root():
+
+    return {
+        "status": "ok",
+        "message": "DSA Coach AI backend is running",
+        "docs": "/docs"
+    }
 
 
 # ============================================================
-# Health Check
+# HEALTH CHECK
 # ============================================================
 
 @app.get("/health")
-def health():
+async def health():
 
     return {
-
         "status": "ok",
-
         "service": "DSA Coach AI"
-
     }
+
+
+# ============================================================
+# RUN
+# ============================================================
+
+if __name__ == "__main__":
+
+    import uvicorn
+
+    uvicorn.run(
+        "main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True
+    )

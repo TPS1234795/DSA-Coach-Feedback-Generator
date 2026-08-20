@@ -1,134 +1,111 @@
 // ============================================================
-// api.js
-// DSA Coach AI - Frontend API Service
+// DSA COACH AI - FRONTEND API SERVICE
 // ============================================================
 
-import axios from 'axios'
+import axios from "axios";
 
 // ============================================================
 // BACKEND URL
 // ============================================================
-//
-// LOCAL DEVELOPMENT:
-// http://127.0.0.1:8000
-//
-// RENDER PRODUCTION:
-// https://dsa-coach-backend.onrender.com
-//
-// You can override this using:
-// VITE_API_BASE_URL
-// ============================================================
 
 const BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
-  'https://dsa-coach-backend.onrender.com'
+  "http://127.0.0.1:8000";
 
+console.log("=================================");
+console.log("DSA COACH API CONFIG");
+console.log("API BASE URL:", BASE_URL);
+console.log("=================================");
 
-  
 // ============================================================
 // AXIOS CLIENT
 // ============================================================
 
 const client = axios.create({
   baseURL: BASE_URL,
+  timeout: 120000,
 
   headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    "Content-Type": "application/json",
+    Accept: "application/json",
   },
 
-  timeout: 120000,
-})
-
+  // IMPORTANT:
+  // We are NOT using cookies/authentication.
+  withCredentials: false,
+});
 
 // ============================================================
-// ANALYZE DSA SOLUTION
-// ============================================================
-//
-// POST:
-// /feedback/analyze
-//
-// Backend:
-// FastAPI
-//    ↓
-// LangGraph / AI Agents
-//    ↓
-// Code Review
-//    ↓
-// Complexity
-//    ↓
-// Optimization
-//    ↓
-// Interview
-//    ↓
-// Learning
-//    ↓
-// Supervisor
-//    ↓
-// Final Feedback
+// ANALYZE SOLUTION
 // ============================================================
 
 export async function analyzeSolution(payload) {
+
+  console.log("=================================");
+  console.log("ANALYZE SOLUTION");
+  console.log("=================================");
+
+  console.log(
+    "POST:",
+    `${BASE_URL}/feedback/analyze`
+  );
+
+  console.log("Payload:", payload);
+
   try {
-    console.log('Sending solution to backend...')
-    console.log('Backend:', BASE_URL)
-    console.log('Payload:', payload)
 
     const response = await client.post(
-      '/feedback/analyze',
+      "/feedback/analyze",
       payload
-    )
+    );
 
-    console.log('Backend response:', response.data)
+    console.log("=================================");
+    console.log("SUCCESS");
+    console.log("Status:", response.status);
+    console.log("Response:", response.data);
+    console.log("=================================");
 
-    // Most likely backend response
     if (response.data?.feedback) {
-      return response.data.feedback
+      return response.data.feedback;
     }
 
-    // Fallback if backend directly returns the result
-    return response.data
+    return response.data;
 
   } catch (error) {
 
-    console.error(
-      'Analyze solution error:',
-      error
-    )
+    console.error("=================================");
+    console.error("ANALYZE ERROR");
+    console.error("=================================");
 
-    throw error
+    console.error("Message:", error.message);
+    console.error("Code:", error.code);
+    console.error("Request:", error.request);
+    console.error("Response:", error.response);
+    console.error(
+      "Response data:",
+      error.response?.data
+    );
+
+    throw error;
   }
 }
 
-
 // ============================================================
-// GENERATE AI HINT
-// ============================================================
-//
-// POST:
-// /feedback/hint
-//
-// Hint levels:
-//
-// 1 → Conceptual hint
-// 2 → Algorithm / data structure direction
-// 3 → Detailed approach
-//
-// The backend should avoid giving the complete solution.
+// AI HINT
 // ============================================================
 
 export async function getHint({
   problem,
-  language = 'Python',
-  code = '',
-  approach = '',
+  language = "Python",
+  code = "",
+  approach = "",
   hintLevel = 1,
 }) {
 
   try {
 
     const response = await client.post(
-      '/feedback/hint',
+      "/feedback/hint",
       {
         problem,
         language,
@@ -136,250 +113,214 @@ export async function getHint({
         approach,
         hint_level: hintLevel,
       }
-    )
+    );
 
     console.log(
-      'Hint response:',
+      "Hint response:",
       response.data
-    )
+    );
 
-    return response.data
+    return response.data;
 
   } catch (error) {
 
     console.error(
-      'Hint generation error:',
-      error
-    )
+      "Hint error:",
+      error.response?.data ||
+      error.message
+    );
 
-    throw error
+    throw error;
   }
 }
 
-
 // ============================================================
-// HEALTH CHECK
-// ============================================================
-//
-// GET:
-// /health
-//
-// Used to verify that the backend is alive.
+// BACKEND HEALTH
 // ============================================================
 
 export async function checkHealth() {
 
   try {
 
-    const response = await client.get(
-      '/health'
-    )
+    const response =
+      await client.get("/health");
 
     console.log(
-      'Backend health:',
+      "Backend health:",
       response.data
-    )
+    );
 
-    return response.data
+    return response.data;
 
   } catch (error) {
 
     console.error(
-      'Backend health check failed:',
-      error
-    )
+      "Health error:",
+      error.message
+    );
 
-    throw error
+    throw error;
   }
 }
 
-
 // ============================================================
 // FEEDBACK HEALTH
-// ============================================================
-//
-// GET:
-// /feedback/health
-//
-// Your Swagger documentation shows this endpoint.
 // ============================================================
 
 export async function checkFeedbackHealth() {
 
   try {
 
-    const response = await client.get(
-      '/feedback/health'
-    )
+    const response =
+      await client.get("/feedback/health");
 
-    return response.data
+    console.log(
+      "Feedback health:",
+      response.data
+    );
+
+    return response.data;
 
   } catch (error) {
 
     console.error(
-      'Feedback health check failed:',
-      error
-    )
+      "Feedback health error:",
+      error.message
+    );
 
-    throw error
+    throw error;
   }
 }
 
-
 // ============================================================
-// ERROR HANDLER
+// ERROR MESSAGE
 // ============================================================
 
 export function getErrorMessage(error) {
 
+  console.error(
+    "API ERROR:",
+    error
+  );
+
   // ----------------------------------------------------------
-  // FastAPI HTTPException
+  // Backend responded
   // ----------------------------------------------------------
 
-  if (
-    error?.response?.data?.detail
-  ) {
+  if (error?.response) {
 
-    const detail =
-      error.response.data.detail
+    const status =
+      error.response.status;
 
-    if (typeof detail === 'string') {
-      return detail
+    const data =
+      error.response.data;
+
+    console.error(
+      "Backend status:",
+      status
+    );
+
+    console.error(
+      "Backend response:",
+      data
+    );
+
+    if (data?.detail) {
+
+      if (
+        typeof data.detail === "string"
+      ) {
+        return data.detail;
+      }
+
+      return JSON.stringify(
+        data.detail
+      );
     }
 
-    return JSON.stringify(detail)
+    if (status === 400) {
+      return "Invalid request.";
+    }
+
+    if (status === 404) {
+      return (
+        "API endpoint not found: " +
+        "http://127.0.0.1:8000"
+      );
+    }
+
+    if (status === 405) {
+      return (
+        "Method not allowed. " +
+        "The frontend is using the wrong HTTP method."
+      );
+    }
+
+    if (status === 422) {
+      return (
+        "Invalid request data. " +
+        "Please check the submitted problem, approach and code."
+      );
+    }
+
+    if (status >= 500) {
+      return (
+        "The backend returned a server error. " +
+        "Check the FastAPI terminal."
+      );
+    }
+
+    return `Backend returned HTTP ${status}.`;
   }
 
-
   // ----------------------------------------------------------
-  // Validation Error
+  // No response
   // ----------------------------------------------------------
 
-  if (
-    error?.response?.status === 422
-  ) {
+  if (error?.request) {
 
     return (
-      'Invalid request. Please check your submitted data.'
-    )
+      "Could not connect to the DSA Coach backend. " +
+      "Make sure FastAPI is running at " +
+      "http://127.0.0.1:8000"
+    );
   }
-
-
-  // ----------------------------------------------------------
-  // Not Found
-  // ----------------------------------------------------------
-
-  if (
-    error?.response?.status === 404
-  ) {
-
-    return (
-      'API endpoint was not found. ' +
-      'Please check the backend URL and endpoint.'
-    )
-  }
-
-
-  // ----------------------------------------------------------
-  // Unauthorized
-  // ----------------------------------------------------------
-
-  if (
-    error?.response?.status === 401
-  ) {
-
-    return (
-      'Authentication failed.'
-    )
-  }
-
-
-  // ----------------------------------------------------------
-  // Forbidden
-  // ----------------------------------------------------------
-
-  if (
-    error?.response?.status === 403
-  ) {
-
-    return (
-      'Request was blocked by the backend.'
-    )
-  }
-
-
-  // ----------------------------------------------------------
-  // Server Error
-  // ----------------------------------------------------------
-
-  if (
-    error?.response?.status >= 500
-  ) {
-
-    return (
-      'The AI backend encountered an error. ' +
-      'Please try again.'
-    )
-  }
-
 
   // ----------------------------------------------------------
   // Timeout
   // ----------------------------------------------------------
 
   if (
-    error?.code === 'ECONNABORTED' ||
-    error?.code === 'ETIMEDOUT'
+    error?.code === "ECONNABORTED" ||
+    error?.code === "ETIMEDOUT"
   ) {
 
     return (
-      'The request took too long. ' +
-      'The AI agents may still be processing. ' +
-      'Please try again.'
-    )
+      "The AI request timed out. " +
+      "Please try again."
+    );
   }
 
-
   // ----------------------------------------------------------
-  // Network Error
-  // ----------------------------------------------------------
-
-  if (
-    error?.message === 'Network Error'
-  ) {
-
-    return (
-      'Could not connect to the DSA Coach backend. ' +
-      'Please check that the backend is running.'
-    )
-  }
-
-
-  // ----------------------------------------------------------
-  // Generic Error
+  // Generic
   // ----------------------------------------------------------
 
   return (
     error?.message ||
-    'Something went wrong. Please try again.'
-  )
+    "Something went wrong. Please try again."
+  );
 }
-
 
 // ============================================================
 // GET BACKEND URL
 // ============================================================
-//
-// Useful for debugging.
-// ============================================================
 
 export function getBackendUrl() {
-  return BASE_URL
+  return BASE_URL;
 }
 
-
 // ============================================================
-// DEFAULT AXIOS CLIENT
+// DEFAULT CLIENT
 // ============================================================
 
-export default client
+export default client;
