@@ -2,12 +2,6 @@
 
 An AI-powered DSA Interview Coach that analyzes coding solutions, evaluates problem-solving approaches, identifies mistakes, and provides progressive hints without immediately revealing the complete solution.
 
-## 🚀 Live Demo
-
-**Application:** https://dsa-coach-frontend-5raf.onrender.com/
-
-**Backend API Documentation:** https://dsa-coach-backend.onrender.com/docs
-
 ## ✨ Features
 
 - 🤖 AI-powered DSA solution analysis
